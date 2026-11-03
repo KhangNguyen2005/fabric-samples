@@ -1,0 +1,2 @@
+/test-network/**/*.sh text eol=lf
+/test-network/*.config text eol=lf
