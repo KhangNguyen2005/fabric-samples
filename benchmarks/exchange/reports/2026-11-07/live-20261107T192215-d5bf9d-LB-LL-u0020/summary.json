@@ -1,0 +1,140 @@
+{
+  "run_id": "live-20261107T192215-d5bf9d-LB-LL-u0020",
+  "milestone_b_accepted": false,
+  "run_passed": true,
+  "user_count": 20,
+  "max_in_flight": 64,
+  "bandwidth": {
+    "cohort_received_bytes": 897500,
+    "cohort_seconds": 40.001141119,
+    "cohort_sent_bytes": 1367305,
+    "measurement_received_bytes": 897500,
+    "measurement_seconds": 40.001108112,
+    "measurement_sent_bytes": 1367305,
+    "per_transaction_definition": "gRPC request/response messages including 5-byte gRPC framing; excludes HTTP/2/TLS",
+    "scope": "client to Org1 Gateway only; peer/orderer links excluded",
+    "transport_definition": "TCP payload including TLS and HTTP/2; excludes TCP/IP headers, ACKs, retransmissions",
+    "measurement_sent_mbps": 0.27345342457446975,
+    "measurement_received_mbps": 0.1794950274851526,
+    "measurement_total_mbps": 0.4529484520596223,
+    "cohort_transport_bytes_per_attempt": 11324.025,
+    "cohort_transport_bytes_per_valid": 11324.025,
+    "grpc_request_bytes": 1288528,
+    "grpc_response_bytes": 821772
+  },
+  "integrity_errors": [],
+  "scheduled_slots": 200,
+  "attempts": 200,
+  "missed_slots": 0,
+  "outcomes": {
+    "valid": 200,
+    "invalid": 0,
+    "not_submitted": 0,
+    "unresolved": 0
+  },
+  "per_user": {
+    "User1": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User2": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User3": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User4": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User5": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User6": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User7": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User8": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User9": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User10": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User11": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User12": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User13": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User14": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User15": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User16": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User17": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User18": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User19": {
+      "attempts": 10,
+      "valid": 10
+    },
+    "User20": {
+      "attempts": 10,
+      "valid": 10
+    }
+  },
+  "setup_verified": true,
+  "state_checks": 200,
+  "matching_states": 200,
+  "state_query_errors": 0,
+  "unresolved_state_expectations": 0,
+  "measurement_seconds": 40,
+  "target_offered_tps": 5.0,
+  "actual_attempted_tps": 5.0,
+  "client_observed_valid_completions_in_window": 200,
+  "client_observed_valid_completions_tps": 5.0,
+  "client_observed_valid_completions_in_drain": 0,
+  "eventual_cohort_success_fraction": 1.0,
+  "cohort_interval_seconds": 40,
+  "eventual_cohort_valid_per_second": 5.0,
+  "latency_seconds": {
+    "sample_count": 200,
+    "p50": 0.897128322,
+    "p95": 1.8586307560000002,
+    "percentile_method": "nearest rank",
+    "excludes": "reconciled outcomes without an original valid completion observation"
+  },
+  "reconciled_valid_without_original_latency": 0,
+  "error_codes": {}
+}

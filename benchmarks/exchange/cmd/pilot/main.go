@@ -65,11 +65,37 @@ func main() {
 	runID := flag.String("run-id", "a-"+time.Now().UTC().Format("20060102T150405.000000000Z"), "unique run identifier")
 	channel := flag.String("channel", "mychannel", "channel")
 	chaincode := flag.String("chaincode", "basic", "chaincode")
-	output := flag.String("output", "", "new evidence file; defaults to results/<run-id>/smoke.json")
+	output := flag.String("output", "", "new evidence file (smoke) or directory (scale); defaults under results/<run-id>")
+	mode := flag.String("mode", "smoke", "smoke, pilot (Milestone B), or scale (user comparison)")
+	users := flag.String("users", org+"/users", "directory containing the User1 through UserN MSP directories")
+	userCount := flag.Int("user-count", 5, "distinct signing identities in scale mode")
+	perUser := flag.Int("transfers-per-user", 5, "independent assets/transfers per identity in scale mode")
+	tps := flag.Float64("tps", 5, "aggregate scheduled transfers/second in scale mode")
+	inFlight := flag.Int("max-in-flight", 64, "maximum concurrent transfers in scale mode")
+	networkProfile := flag.String("network-profile", "unshaped", "declared externally applied profile; runtime evidence must verify shaping")
 	flag.Parse()
 	if *runID == "" || filepath.Base(*runID) != *runID || *runID == "." || *runID == ".." {
 		fmt.Fprintln(os.Stderr, "run-id must be a nonempty filename component")
 		os.Exit(1)
+	}
+	if *mode == "scale" {
+		opts := scaleOptions{pilotOptions: pilotOptions{RunID: *runID, Endpoint: *endpoint, Peer: *peer, TLS: *tls, Users: *users, Channel: *channel, Chaincode: *chaincode, UserCount: *userCount}, TransfersPerUser: *perUser, TPS: *tps, MaxInFlight: *inFlight, OutputDir: *output, NetworkProfile: *networkProfile}
+		if err := runScale(opts); err != nil {
+			fatal(err)
+		}
+		return
+	}
+	if *mode == "pilot" {
+		if *output != "" {
+			fatal(fmt.Errorf("pilot writes a results/<run-id> directory; omit -output"))
+		}
+		if err := runFiveUsers(pilotOptions{RunID: *runID, Endpoint: *endpoint, Peer: *peer, TLS: *tls, Users: *users, Channel: *channel, Chaincode: *chaincode}); err != nil {
+			fatal(err)
+		}
+		return
+	}
+	if *mode != "smoke" {
+		fatal(fmt.Errorf("unknown mode %q", *mode))
 	}
 	if *output == "" {
 		*output = filepath.Join("results", *runID, "smoke.json")

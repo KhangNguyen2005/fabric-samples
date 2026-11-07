@@ -1,0 +1,80 @@
+{
+  "run_id": "live-20261107T192215-d5bf9d-HB-LL-u0005",
+  "milestone_b_accepted": false,
+  "run_passed": true,
+  "user_count": 5,
+  "max_in_flight": 64,
+  "bandwidth": {
+    "cohort_received_bytes": 895717,
+    "cohort_seconds": 40.001154876,
+    "cohort_sent_bytes": 1365519,
+    "measurement_received_bytes": 895717,
+    "measurement_seconds": 40.001123354,
+    "measurement_sent_bytes": 1365519,
+    "per_transaction_definition": "gRPC request/response messages including 5-byte gRPC framing; excludes HTTP/2/TLS",
+    "scope": "client to Org1 Gateway only; peer/orderer links excluded",
+    "transport_definition": "TCP payload including TLS and HTTP/2; excludes TCP/IP headers, ACKs, retransmissions",
+    "measurement_sent_mbps": 0.27309613040923797,
+    "measurement_received_mbps": 0.17913836910491282,
+    "measurement_total_mbps": 0.45223449951415085,
+    "cohort_transport_bytes_per_attempt": 11306.18,
+    "cohort_transport_bytes_per_valid": 11306.18,
+    "grpc_request_bytes": 1287165,
+    "grpc_response_bytes": 821045
+  },
+  "integrity_errors": [],
+  "scheduled_slots": 200,
+  "attempts": 200,
+  "missed_slots": 0,
+  "outcomes": {
+    "valid": 200,
+    "invalid": 0,
+    "not_submitted": 0,
+    "unresolved": 0
+  },
+  "per_user": {
+    "User1": {
+      "attempts": 40,
+      "valid": 40
+    },
+    "User2": {
+      "attempts": 40,
+      "valid": 40
+    },
+    "User3": {
+      "attempts": 40,
+      "valid": 40
+    },
+    "User4": {
+      "attempts": 40,
+      "valid": 40
+    },
+    "User5": {
+      "attempts": 40,
+      "valid": 40
+    }
+  },
+  "setup_verified": true,
+  "state_checks": 200,
+  "matching_states": 200,
+  "state_query_errors": 0,
+  "unresolved_state_expectations": 0,
+  "measurement_seconds": 40,
+  "target_offered_tps": 5.0,
+  "actual_attempted_tps": 5.0,
+  "client_observed_valid_completions_in_window": 200,
+  "client_observed_valid_completions_tps": 5.0,
+  "client_observed_valid_completions_in_drain": 0,
+  "eventual_cohort_success_fraction": 1.0,
+  "cohort_interval_seconds": 40,
+  "eventual_cohort_valid_per_second": 5.0,
+  "latency_seconds": {
+    "sample_count": 200,
+    "p50": 0.93323965,
+    "p95": 1.847464451,
+    "percentile_method": "nearest rank",
+    "excludes": "reconciled outcomes without an original valid completion observation"
+  },
+  "reconciled_valid_without_original_latency": 0,
+  "error_codes": {}
+}

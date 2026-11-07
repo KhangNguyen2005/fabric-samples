@@ -1,0 +1,14 @@
+{
+  "cases": 12,
+  "passed": 11,
+  "incomplete": 1,
+  "attempts": 2398,
+  "valid": 2398,
+  "invalid": 0,
+  "unresolved": 0,
+  "missed_slots": 2,
+  "matching_states": 2400,
+  "source_hashes_verified": true,
+  "report_links_verified": 17,
+  "shaping_removed": true
+}

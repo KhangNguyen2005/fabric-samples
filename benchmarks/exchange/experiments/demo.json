@@ -1,0 +1,17 @@
+{
+  "seed": 20261107,
+  "users": [5, 20, 100],
+  "workers": 5,
+  "repeats": 3,
+  "warmup_seconds": 30,
+  "measurement_seconds": 120,
+  "total_tps": 5,
+  "per_user_tps": 0.2,
+  "capacity_tps": [10, 25, 50, 100],
+  "profiles": {
+    "HB-LL": {"mbit": 1000, "delay_ms": 1},
+    "LB-LL": {"mbit": 10, "delay_ms": 1},
+    "HB-HL": {"mbit": 1000, "delay_ms": 50},
+    "LB-HL": {"mbit": 10, "delay_ms": 50}
+  }
+}

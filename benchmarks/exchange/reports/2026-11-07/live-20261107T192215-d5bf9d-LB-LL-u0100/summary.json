@@ -1,0 +1,460 @@
+{
+  "run_id": "live-20261107T192215-d5bf9d-LB-LL-u0100",
+  "milestone_b_accepted": false,
+  "run_passed": true,
+  "user_count": 100,
+  "max_in_flight": 64,
+  "bandwidth": {
+    "cohort_received_bytes": 898262,
+    "cohort_seconds": 40.00119518,
+    "cohort_sent_bytes": 1368385,
+    "measurement_received_bytes": 898262,
+    "measurement_seconds": 40.00116424,
+    "measurement_sent_bytes": 1368385,
+    "per_transaction_definition": "gRPC request/response messages including 5-byte gRPC framing; excludes HTTP/2/TLS",
+    "scope": "client to Org1 Gateway only; peer/orderer links excluded",
+    "transport_definition": "TCP payload including TLS and HTTP/2; excludes TCP/IP headers, ACKs, retransmissions",
+    "measurement_sent_mbps": 0.27366903458907926,
+    "measurement_received_mbps": 0.17964717118943535,
+    "measurement_total_mbps": 0.4533162057785146,
+    "cohort_transport_bytes_per_attempt": 11333.235,
+    "cohort_transport_bytes_per_valid": 11333.235,
+    "grpc_request_bytes": 1290063,
+    "grpc_response_bytes": 822710
+  },
+  "integrity_errors": [],
+  "scheduled_slots": 200,
+  "attempts": 200,
+  "missed_slots": 0,
+  "outcomes": {
+    "valid": 200,
+    "invalid": 0,
+    "not_submitted": 0,
+    "unresolved": 0
+  },
+  "per_user": {
+    "User1": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User2": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User3": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User4": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User5": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User6": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User7": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User8": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User9": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User10": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User11": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User12": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User13": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User14": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User15": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User16": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User17": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User18": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User19": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User20": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User21": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User22": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User23": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User24": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User25": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User26": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User27": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User28": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User29": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User30": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User31": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User32": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User33": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User34": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User35": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User36": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User37": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User38": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User39": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User40": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User41": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User42": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User43": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User44": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User45": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User46": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User47": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User48": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User49": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User50": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User51": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User52": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User53": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User54": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User55": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User56": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User57": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User58": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User59": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User60": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User61": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User62": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User63": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User64": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User65": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User66": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User67": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User68": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User69": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User70": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User71": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User72": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User73": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User74": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User75": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User76": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User77": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User78": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User79": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User80": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User81": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User82": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User83": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User84": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User85": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User86": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User87": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User88": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User89": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User90": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User91": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User92": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User93": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User94": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User95": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User96": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User97": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User98": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User99": {
+      "attempts": 2,
+      "valid": 2
+    },
+    "User100": {
+      "attempts": 2,
+      "valid": 2
+    }
+  },
+  "setup_verified": true,
+  "state_checks": 200,
+  "matching_states": 200,
+  "state_query_errors": 0,
+  "unresolved_state_expectations": 0,
+  "measurement_seconds": 40,
+  "target_offered_tps": 5.0,
+  "actual_attempted_tps": 5.0,
+  "client_observed_valid_completions_in_window": 200,
+  "client_observed_valid_completions_tps": 5.0,
+  "client_observed_valid_completions_in_drain": 0,
+  "eventual_cohort_success_fraction": 1.0,
+  "cohort_interval_seconds": 40,
+  "eventual_cohort_valid_per_second": 5.0,
+  "latency_seconds": {
+    "sample_count": 200,
+    "p50": 0.934441283,
+    "p95": 1.85429139,
+    "percentile_method": "nearest rank",
+    "excludes": "reconciled outcomes without an original valid completion observation"
+  },
+  "reconciled_valid_without_original_latency": 0,
+  "error_codes": {}
+}

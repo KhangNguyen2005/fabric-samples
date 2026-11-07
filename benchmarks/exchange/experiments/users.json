@@ -1,0 +1,11 @@
+{
+  "users": [5, 20, 100],
+  "transfers_per_user": 5,
+  "repeats": 1,
+  "load_models": ["fixed-total", "fixed-per-user"],
+  "total_tps": 5,
+  "per_user_tps": 0.2,
+  "max_in_flight": 64,
+  "seed": 20261103,
+  "endpoint": "host.docker.internal:7051"
+}

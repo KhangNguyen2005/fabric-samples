@@ -1,2 +1,5 @@
 /test-network/**/*.sh text eol=lf
 /test-network/*.config text eol=lf
+/benchmarks/exchange/**/*.sh text eol=lf
+/benchmarks/exchange/**/*.go text eol=lf
+/benchmarks/exchange/**/*.py text eol=lf

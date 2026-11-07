@@ -1,0 +1,112 @@
+{
+  "batch_id": "live-20261107T192215-d5bf9d",
+  "config": {
+    "seed": 20261107,
+    "users": [
+      5,
+      20,
+      100
+    ],
+    "transactions_per_case": 200,
+    "total_tps": 5,
+    "max_in_flight": 64,
+    "repeats": 1,
+    "warmup_transactions": 25,
+    "profiles": [
+      "HB-LL",
+      "LB-LL",
+      "HB-HL",
+      "LB-HL"
+    ],
+    "description": "Exploratory 40-second equal-count/equal-load cases; not the full repeated capacity suite."
+  },
+  "profiles": {
+    "HB-LL": {
+      "mbit": 1000,
+      "delay_ms": 1
+    },
+    "LB-LL": {
+      "mbit": 10,
+      "delay_ms": 1
+    },
+    "HB-HL": {
+      "mbit": 1000,
+      "delay_ms": 50
+    },
+    "LB-HL": {
+      "mbit": 10,
+      "delay_ms": 50
+    }
+  },
+  "profile_order": [
+    "HB-HL",
+    "HB-LL",
+    "LB-LL",
+    "LB-HL"
+  ],
+  "runs": [
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-HL-u0100",
+      "users": 100,
+      "profile": "HB-HL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-HL-u0020",
+      "users": 20,
+      "profile": "HB-HL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-HL-u0005",
+      "users": 5,
+      "profile": "HB-HL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-LL-u0020",
+      "users": 20,
+      "profile": "HB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-LL-u0100",
+      "users": 100,
+      "profile": "HB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-HB-LL-u0005",
+      "users": 5,
+      "profile": "HB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-LL-u0020",
+      "users": 20,
+      "profile": "LB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-LL-u0005",
+      "users": 5,
+      "profile": "LB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-LL-u0100",
+      "users": 100,
+      "profile": "LB-LL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-HL-u0005",
+      "users": 5,
+      "profile": "LB-HL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-HL-u0020",
+      "users": 20,
+      "profile": "LB-HL"
+    },
+    {
+      "run_id": "live-20261107T192215-d5bf9d-LB-HL-u0100",
+      "users": 100,
+      "profile": "LB-HL"
+    }
+  ],
+  "tool_image": "sha256:f78e272f252aad9dc7d6c3bd0864476d575276541a32cc351769f0add6546598",
+  "client": "fabric-benchmark-client",
+  "created_at": "2026-11-07T19:22:15.279155+00:00"
+}

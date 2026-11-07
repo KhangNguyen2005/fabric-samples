@@ -1,0 +1,11 @@
+{
+  "seed": 20261107,
+  "users": [5, 20, 100],
+  "transactions_per_case": 200,
+  "total_tps": 5,
+  "max_in_flight": 64,
+  "repeats": 1,
+  "warmup_transactions": 25,
+  "profiles": ["HB-LL", "LB-LL", "HB-HL", "LB-HL"],
+  "description": "Exploratory 40-second equal-count/equal-load cases; not the full repeated capacity suite."
+}
