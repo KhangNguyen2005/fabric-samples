@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabric benchmark: cases, procedure and measured results</title>
+  <style>
+    :root { color-scheme: light; --ink:#203047; --muted:#526174; --line:#dce4eb; --accent:#14685f; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f3f6fa; color:var(--ink); font:16px/1.65 system-ui,sans-serif; }
+    main { max-width:1190px; margin:auto; padding:42px 26px 60px; }
+    h1 { font-size:clamp(29px,4vw,43px); line-height:1.15; margin:10px 0 18px; max-width:850px; }
+    h2 { font-size:24px; line-height:1.3; margin:0 0 18px; }
+    h3 { font-size:18px; margin:24px 0 10px; }
+    p { margin:10px 0; }
+    .eyebrow { color:var(--accent); font-size:13px; letter-spacing:.08em; text-transform:uppercase; font-weight:750; }
+    .sub,.note { color:var(--muted); }
+    .note { font-size:14px; }
+    .intro { max-width:940px; font-size:19px; }
+    section { background:white; border:1px solid var(--line); border-radius:13px; padding:27px; margin-top:25px; }
+    .definition { background:#eaf5f2; border-left:4px solid var(--accent); border-radius:5px; padding:18px 22px; margin:18px 0; }
+    .warning { background:#fff6e5; border-left:4px solid #b87719; padding:16px 20px; margin:20px 0; }
+    .formula { font-size:21px; font-weight:700; color:var(--accent); }
+    .scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; margin:12px 0; }
+    th,td { padding:13px 11px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; font-variant-numeric:tabular-nums; }
+    thead th { color:var(--muted); font-size:12px; background:#f7f9fb; }
+    th:first-child,td:first-child { text-align:left; }
+    tbody th { font-weight:650; }
+    small { display:block; color:var(--muted); font-weight:400; max-width:270px; }
+    .settings td { white-space:nowrap; }
+    ol { padding-left:26px; }
+    li { padding-left:8px; margin:16px 0; }
+    li strong { display:block; }
+    .path { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:17px 0; font-size:14px; }
+    .path span { background:#edf3f7; padding:7px 11px; border-radius:5px; }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:22px 0; }
+    .card { border:1px solid var(--line); border-radius:9px; padding:17px; }
+    .number { display:block; font-size:27px; color:var(--accent); font-weight:750; }
+    .results { min-width:940px; }
+    .results td { white-space:nowrap; }
+    .incomplete { background:#fff5df; }
+    .status { font-weight:650; }
+    a { color:#126d79; text-underline-offset:3px; }
+    code { background:#edf2f6; padding:2px 5px; border-radius:4px; font-size:.9em; }
+    footer { color:var(--muted); font-size:13px; margin-top:22px; }
+    @media(max-width:700px) { main { padding:24px 14px; } section { padding:21px 17px; } .cards { grid-template-columns:1fr; } }
+    @media print { body { background:white; } main { padding:0; max-width:none; } section { border:0; padding:12px 0; } h2,h3 { break-after:avoid; } tr { break-inside:avoid; } .scroll { overflow:visible; } .results { min-width:0; font-size:11px; } th,td { padding:7px 5px; } }
+  </style>
+</head>
+<body><main>
+  <header>
+    <div class="eyebrow">Measured asset-transfer experiment · $date</div>
+    <h1>What we tested, how we measured it, and what happened</h1>
+    <p class="intro">We tested whether the same amount of asset-transfer work behaves differently when we change the network conditions or the number of signing users.</p>
+    <p class="sub">Application: Fabric asset transfer · Client: Go Gateway · Signatures: classical ECDSA</p>
+  </header>
+
+  <section>
+    <h2>1. What is one test case?</h2>
+    <div class="definition">
+      <p><strong>One case = one network setting + one user count + the same fixed workload.</strong></p>
+      <p>For example: <strong>HB-LL with 5 users</strong> means a 1,000 Mbit/s cap and 1 ms of added delay per direction, with 5 distinct users sharing $count planned transfers at $rate transactions per second altogether.</p>
+      <p class="formula">$network_count network settings × $population_count user counts = $case_count cases</p>
+    </div>
+    <h3>The four network settings</h3>
+    <p>The limits apply between the client and Org1's Gateway, in both directions. The two measured columns come from separate <code>iperf3</code> calibration tests before application measurement.</p>
+    <div class="scroll"><table class="settings">
+      <thead><tr><th scope="col">Network case</th><th scope="col">Configured cap<br>Mbit/s per direction</th><th scope="col">Added delay<br>ms per direction</th><th scope="col">Measured forward<br>Mbit/s</th><th scope="col">Measured reverse<br>Mbit/s</th></tr></thead>
+      <tbody>$network_rows</tbody>
+    </table></div>
+    <p class="note">Forward means client → Gateway; reverse means Gateway → client. A cap is an upper limit: the high-bandwidth/high-latency path achieved about 284 Mbit/s, rather than the full 1,000 Mbit/s. Adding 50 ms in each direction adds approximately 100 ms to a round trip, before baseline delay and queueing.</p>
+    <h3>The three user counts</h3>
+    <p>For each network setting, we ran these three populations. Every user had a distinct signing certificate and matching private key.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Signing users</th><th scope="col">Planned transfers per user</th><th scope="col">Total planned transfers</th><th scope="col">Time between one user's turns</th></tr></thead>
+      <tbody>$population_rows</tbody>
+    </table></div>
+    <p><strong>$rate TPS is the total rate across all users.</strong> The generator starts one transfer every $interval ms and rotates through the users.</p>
+    <p class="note">All users belong to Org1. The network stays fixed at two organizations, two peers and one orderer, with endorsements required from both organizations. More signing users do not add peers or organizations.</p>
+  </section>
+
+  <section>
+    <h2>2. What procedure produced the measurements?</h2>
+    <ol>
+      <li><strong>Apply and calibrate the network setting.</strong>Use Linux <code>tc</code> to apply the bandwidth cap and delay at both endpoints. Run <code>iperf3</code> forward and backward, save the measured bandwidth and queue counters, then finish calibration traffic before testing the application.</li>
+      <li><strong>Warm up the application.</strong>Run $warmup separate transfers before testing each network setting. At $rate TPS, their scheduling window is $warmup_seconds seconds. Exclude these transfers from the result table.</li>
+      <li><strong>Prepare $count independent assets for each case.</strong>Create each asset, wait for its valid commit, then read and check its initial state. Each asset has a unique ID, color <code>blue</code>, size <code>5</code>, appraised value <code>100</code>, and its assigned user's owner label. Each measured transfer uses a different asset, avoiding intentional competition over the same record. Exclude asset creation and these initial checks from measurement.</li>
+      <li><strong>Schedule $count measured transfers over $seconds seconds.</strong>At each $interval ms slot, the next signing user transfers one of its assets to the next owner label: User1 → User2, User2 → User3, and the last user → User1. Allow at most $max_in_flight requests in flight. Record expired slots as missed; do not send a catch-up burst or automatically retry writes.</li>
+      <li><strong>Time each submitted transfer until valid commit confirmation.</strong>Start the client timer before constructing the proposal. Obtain endorsements, submit the transaction, and wait for commit status. Stop the timer when the client observes <code>VALID</code>. Receiving a submission response alone does not count as success.</li>
+      <li><strong>Drain outstanding work, then verify all $count final states.</strong>Stop new scheduling at $seconds seconds. Allow outstanding requests to finish within the 60-second drain bound. Read every asset and check its expected fields, including assets whose transfer slots were missed. Exclude final reads from measured transfer latency and traffic.</li>
+    </ol>
+    <div class="path" aria-label="Timing boundary"><span>Start timer</span> → <span>Build proposal</span> → <span>Endorse</span> → <span>Submit</span> → <span>Observe VALID</span> → <span>Stop timer</span></div>
+    $timing_example
+    <p class="note">The recipient is stored as an owner label in this sample. This experiment measures asset transfers; it does not establish payment or fair exchange. Existing ledger history is retained, and each case uses fresh asset IDs. One repetition was run per case.</p>
+  </section>
+
+  <section>
+    <h2>3. What does each measurement mean?</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Column</th><th scope="col" style="text-align:left">Meaning</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Valid / planned</th><td style="text-align:left">Valid commits observed by the end of the drain, divided by the $count scheduled transfers. This includes valid commits observed after the $seconds-second window.</td></tr>
+        <tr><th scope="row">Missed slots</th><td style="text-align:left">The generator did not start a request for those scheduled slots. A missed slot is an omission by the generator, not an invalid ledger transaction.</td></tr>
+        <tr><th scope="row">p50 seconds</th><td style="text-align:left">Half of the valid transfers completed within this time. This is the median client-observed completion latency.</td></tr>
+        <tr><th scope="row">p95 seconds</th><td style="text-align:left">95% of the valid transfers completed within this time. For example, 2.052 seconds means 95% completed in about 2.052 seconds or less.</td></tr>
+        <tr><th scope="row">Valid TPS inside $seconds s</th><td style="text-align:left">Valid completions observed before the measurement window ended ÷ $seconds seconds. TPS means transactions per second.</td></tr>
+        <tr><th scope="row">Valid after $seconds s</th><td style="text-align:left">Valid completions observed during the drain. These count toward eventual valid commits but are excluded from window TPS.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="definition"><p>$throughput_example</p></div>
+    <p class="note">Latency uses the client-observed commit confirmation time, rather than an exact server-side ledger timestamp. Percentiles use the nearest-rank method over original valid completion observations. Each fully successful case has $count latency samples; the incomplete case has 198.</p>
+  </section>
+
+  <section>
+    <h2>4. What should we take from this run?</h2>
+    <p>$traffic_note</p>
+    <p>The channel was configured to cut blocks at 10 transactions or a two-second timeout. Latency near two seconds is consistent with batching, but this experiment did not isolate every source of delay.</p>
+    <p>These are short, fixed-load asset-transfer observations. Maximum throughput, stable tail latency and reliable rankings between settings require longer repeated tests. Auction, payment, fair exchange, PQ signing and Caliper execution are outside these measured results.</p>
+  </section>
+
+  <section>
+    <h2>5. Measured output: all $case_count cases</h2>
+    <div class="cards">
+      <div class="card"><span class="number">$passed / $case_count</span>Cases passed</div>
+      <div class="card"><span class="number">$valid / $attempted</span>Submitted transfers committed validly</div>
+      <div class="card"><span class="number">$matching</span>Final asset states matched expectations</div>
+    </div>
+    <div class="warning"><p><strong>* Why one case is incomplete:</strong> the 20-user LB-HL case missed two scheduling slots. It submitted 198 requests, and all 198 committed validly. The two untouched assets correctly retained their original state. That is why all 200 state checks can match even though only 198 transfers occurred.</p><p>Across the report: $missed missed slots, $invalid invalid commits and $unresolved unresolved submissions.</p></div>
+    $continuation
+    <p class="note">Results are grouped in the same order as the network-settings table. Times below are in <strong>seconds</strong>. Click a network code to inspect that case's saved summary.</p>
+    <div class="scroll"><table class="results">
+      <thead><tr><th scope="col">Network case</th><th scope="col">Users</th><th scope="col">Status</th><th scope="col">Valid /<br>planned</th><th scope="col">Missed<br>slots</th><th scope="col">p50<br>seconds</th><th scope="col">p95<br>seconds</th><th scope="col">Valid TPS<br>inside $seconds s</th><th scope="col">Valid after<br>$seconds s</th></tr></thead>
+      <tbody>$results</tbody>
+    </table></div>
+  </section>
+  <footer>
+    <p><a href="report.csv">Download full CSV</a> · <a href="report.json">Result JSON</a> · <a href="live-plan.json">Saved case plan</a> · <a href="source-sha256.json">Source hashes</a> · <a href="cleanup.json">Network-limit cleanup status</a></p>
+    <p>Evidence batch: $batch_id. Full raw observations remain in the local results directory. Changing this explanation does not rerun the benchmark.</p>
+  </footer>
+</main></body></html>

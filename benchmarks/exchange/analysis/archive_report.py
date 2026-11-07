@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Copy a compact, linked report bundle without raw runs or identity material."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 
 from verify_live_report import Links
 
 
-def archive(batch, destination):
+def archive(batch, destination, update=False):
     batch = batch.resolve()
     parser = Links()
     parser.feed((batch / "report.html").read_text(encoding="utf-8"))
@@ -19,7 +20,12 @@ def archive(batch, destination):
         if not source.is_file() or source.suffix not in {".html", ".json", ".csv"}:
             raise ValueError(f"Unexpected report artifact: {relative}")
         sources.append((source, relative))
-    destination.mkdir(parents=True, exist_ok=False)
+    if destination.exists() and update:
+        existing = json.loads((destination / "live-plan.json").read_text())
+        current = json.loads((batch / "live-plan.json").read_text())
+        if existing["batch_id"] != current["batch_id"]:
+            raise ValueError("Refusing to update an archive for a different benchmark batch")
+    destination.mkdir(parents=True, exist_ok=update)
     for source, relative in sources:
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -41,5 +47,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--update", action="store_true", help="refresh an existing archive for the same batch")
     args = parser.parse_args()
-    print(f"Archived {archive(args.batch, args.destination)} report files to {args.destination}")
+    print(f"Archived {archive(args.batch, args.destination, args.update)} report files to {args.destination}")
