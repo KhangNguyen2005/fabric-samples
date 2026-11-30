@@ -2,22 +2,19 @@
 package main
 
 import (
+	"bufio"
 	"context"
-	"crypto"
-	"crypto/sha256"
 	"crypto/x509"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/hyperledger/fabric-gateway/pkg/client"
-	"github.com/hyperledger/fabric-gateway/pkg/hash"
-	"github.com/hyperledger/fabric-gateway/pkg/identity"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
@@ -29,31 +26,52 @@ const pilotWindow = 125 * time.Second
 const pilotDrain = 60 * time.Second
 
 type pilotOptions struct {
-	RunID     string        `json:"run_id"`
-	Endpoint  string        `json:"gateway_endpoint"`
-	Peer      string        `json:"gateway_peer"`
-	TLS       string        `json:"tls_root_path"`
-	Users     string        `json:"users_path"`
-	Channel   string        `json:"channel"`
-	Chaincode string        `json:"chaincode"`
-	UserCount int           `json:"user_count,omitempty"`
-	Metrics   *trafficMeter `json:"-"`
+	RunID           string        `json:"run_id"`
+	Endpoint        string        `json:"gateway_endpoint"`
+	Peer            string        `json:"gateway_peer"`
+	TLS             string        `json:"tls_root_path"`
+	Users           string        `json:"users_path"`
+	Channel         string        `json:"channel"`
+	Chaincode       string        `json:"chaincode"`
+	UserCount       int           `json:"user_count,omitempty"`
+	App             string        `json:"app,omitempty"`
+	CryptoMode      string        `json:"crypto_mode,omitempty"`
+	SignatureScheme string        `json:"signature_scheme,omitempty"`
+	AdminCert       string        `json:"admin_cert_path,omitempty"`
+	AdminKey        string        `json:"admin_key_path,omitempty"`
+	BlockEvents     bool          `json:"block_events,omitempty"`
+	Metrics         *trafficMeter `json:"-"`
 }
 
 type pilotUser struct {
 	Name            string           `json:"name"`
 	MSPID           string           `json:"msp_id"`
 	Fingerprint     string           `json:"certificate_sha256"`
+	SignatureScheme string           `json:"signature_scheme,omitempty"`
+	HashAlgorithm   string           `json:"hash_algorithm,omitempty"`
+	IsPQ            bool             `json:"is_pq,omitempty"`
 	CertificatePath string           `json:"certificate_path"`
 	KeyPath         string           `json:"key_path"`
+	AccountID       string           `json:"account_id,omitempty"`
+	ClientID        string           `json:"client_id,omitempty"`
 	Gateway         *client.Gateway  `json:"-"`
 	Contract        *client.Contract `json:"-"`
+	Material        *signingMaterial `json:"-"`
+}
+
+func (u pilotUser) SchemeOrDefault() string {
+	if u.SignatureScheme != "" {
+		return u.SignatureScheme
+	}
+	return "ecdsa-p256"
 }
 
 type pilotAttempt struct {
 	RunID          string    `json:"run_id"`
 	Slot           int       `json:"slot"`
 	AttemptID      string    `json:"attempt_id"`
+	WorkflowID     string    `json:"workflow_id,omitempty"`
+	WorkflowStep   string    `json:"workflow_step,omitempty"`
 	User           string    `json:"user"`
 	Fingerprint    string    `json:"certificate_sha256"`
 	AssetID        string    `json:"asset_id"`
@@ -66,20 +84,25 @@ type pilotAttempt struct {
 }
 
 type pilotCommit struct {
-	AttemptID       string    `json:"attempt_id"`
-	TransactionID   string    `json:"transaction_id,omitempty"`
-	Category        string    `json:"category"`
-	Stage           string    `json:"stage"`
-	Observation     string    `json:"observation"`
-	ValidationCode  string    `json:"validation_code,omitempty"`
-	BlockNumber     uint64    `json:"block_number,omitempty"`
-	ObservedAt      time.Time `json:"observed_at"`
-	ObservedSeconds float64   `json:"observed_seconds"`
-	ElapsedSeconds  float64   `json:"elapsed_seconds"`
-	Error           string    `json:"error,omitempty"`
-	ErrorCode       string    `json:"error_code,omitempty"`
-	RPCBytes        *rpcBytes `json:"rpc_bytes,omitempty"`
-	commit          *client.Commit
+	AttemptID        string    `json:"attempt_id"`
+	WorkflowID       string    `json:"workflow_id,omitempty"`
+	WorkflowStep     string    `json:"workflow_step,omitempty"`
+	TransactionID    string    `json:"transaction_id,omitempty"`
+	Category         string    `json:"category"`
+	Stage            string    `json:"stage"`
+	Observation      string    `json:"observation"`
+	ValidationCode   string    `json:"validation_code,omitempty"`
+	BlockNumber      uint64    `json:"block_number,omitempty"`
+	ObservedAt       time.Time `json:"observed_at"`
+	ObservedSeconds  float64   `json:"observed_seconds"`
+	ElapsedSeconds   float64   `json:"elapsed_seconds"`
+	ProposalBytes    int64     `json:"proposal_bytes,omitempty"`
+	EndorsementBytes int64     `json:"endorsement_bytes,omitempty"`
+	TxBytes          int64     `json:"tx_bytes,omitempty"`
+	Error            string    `json:"error,omitempty"`
+	ErrorCode        string    `json:"error_code,omitempty"`
+	RPCBytes         *rpcBytes `json:"rpc_bytes,omitempty"`
+	commit           *client.Commit
 }
 
 type pilotState struct {
@@ -93,13 +116,78 @@ type pilotState struct {
 	Error     string    `json:"error,omitempty"`
 }
 
-type pilotFiles struct{ files map[string]*os.File }
+type pilotFiles struct {
+	mu      sync.Mutex
+	files   map[string]*os.File
+	buffers map[string]*bufio.Writer
+}
+
+// Capacity runs buffer evidence to avoid a disk fsync for every scheduled RPC.
+// A completed run still flushes and syncs all evidence before returning success.
+func (f *pilotFiles) buffer() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.buffers = map[string]*bufio.Writer{}
+	for name, file := range f.files {
+		f.buffers[name] = bufio.NewWriterSize(file, 256*1024)
+	}
+}
+
+func (f *pilotFiles) flush() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for name, file := range f.files {
+		if buffer := f.buffers[name]; buffer != nil {
+			if err := buffer.Flush(); err != nil {
+				return err
+			}
+		}
+		if err := file.Sync(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 func (f *pilotFiles) write(name string, value any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if buffer := f.buffers[name]; buffer != nil {
+		return json.NewEncoder(buffer).Encode(value)
+	}
 	if err := json.NewEncoder(f.files[name]).Encode(value); err != nil {
 		return err
 	}
 	return f.files[name].Sync()
+}
+
+// overwriteJSON rewrites a single-document JSON artifact (such as timing.json) cleanly
+// at the end of a run while discarding any prior buffered or written content.
+func (f *pilotFiles) overwriteJSON(name string, value any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	file := f.files[name]
+	if file == nil {
+		return fmt.Errorf("file %s is not open", name)
+	}
+	if buffer := f.buffers[name]; buffer != nil {
+		if err := buffer.Flush(); err != nil {
+			return err
+		}
+	}
+	if err := file.Truncate(0); err != nil {
+		return err
+	}
+	if _, err := file.Seek(0, 0); err != nil {
+		return err
+	}
+	if err := json.NewEncoder(file).Encode(value); err != nil {
+		return err
+	}
+	if f.buffers[name] != nil {
+		f.buffers[name].Reset(file)
+	}
+	return file.Sync()
 }
 
 func openPilotFiles(dir string) (*pilotFiles, error) {
@@ -119,6 +207,7 @@ func openPilotFiles(dir string) (*pilotFiles, error) {
 }
 
 func (f *pilotFiles) close() {
+	_ = f.flush()
 	for _, file := range f.files {
 		file.Close()
 	}
@@ -173,21 +262,7 @@ func connectPilotUsers(opts pilotOptions) ([]pilotUser, *grpc.ClientConn, error)
 }
 
 func connectPilotUser(u *pilotUser, conn *grpc.ClientConn, opts pilotOptions, seen map[string]bool) error {
-	pem, err := readSingleFile(u.CertificatePath)
-	if err != nil {
-		return err
-	}
-	cert, err := identity.CertificateFromPEM(pem)
-	if err != nil {
-		return err
-	}
-	digest := sha256.Sum256(cert.Raw)
-	u.Fingerprint = hex.EncodeToString(digest[:])
-	if seen[u.Fingerprint] {
-		return fmt.Errorf("duplicate signing certificate %s", u.Fingerprint)
-	}
-	seen[u.Fingerprint] = true
-	id, err := identity.NewX509Identity(u.MSPID, cert)
+	certPEM, err := readSingleFile(u.CertificatePath)
 	if err != nil {
 		return err
 	}
@@ -195,32 +270,29 @@ func connectPilotUser(u *pilotUser, conn *grpc.ClientConn, opts pilotOptions, se
 	if err != nil {
 		return err
 	}
-	key, err := identity.PrivateKeyFromPEM(keyPEM)
+	mat, err := loadSigningMaterial(u.MSPID, certPEM, keyPEM, opts.SignatureScheme)
 	if err != nil {
 		return err
 	}
-	signer, ok := key.(crypto.Signer)
-	if !ok {
-		return fmt.Errorf("private key does not expose its public key")
+	u.Fingerprint = mat.Fingerprint
+	u.SignatureScheme = mat.Scheme
+	u.HashAlgorithm = mat.HashName
+	u.IsPQ = mat.IsPQ
+	u.Material = mat
+	if seen[u.Fingerprint] {
+		return fmt.Errorf("duplicate signing certificate %s", u.Fingerprint)
 	}
-	keyPublic, err := x509.MarshalPKIXPublicKey(signer.Public())
-	if err != nil {
-		return err
-	}
-	certPublic, err := x509.MarshalPKIXPublicKey(cert.PublicKey)
-	if err != nil {
-		return err
-	}
-	if string(keyPublic) != string(certPublic) {
-		return fmt.Errorf("private key does not match certificate")
-	}
-	sign, err := identity.NewPrivateKeySign(key)
-	if err != nil {
-		return err
-	}
-	u.Gateway, err = client.Connect(id, client.WithSign(sign), client.WithHash(hash.SHA256), client.WithClientConnection(conn),
-		client.WithEvaluateTimeout(15*time.Second), client.WithEndorseTimeout(30*time.Second),
-		client.WithSubmitTimeout(15*time.Second), client.WithCommitStatusTimeout(60*time.Second))
+	seen[u.Fingerprint] = true
+	u.Gateway, err = client.Connect(
+		mat.Identity,
+		client.WithSign(mat.Sign),
+		client.WithHash(mat.Hash),
+		client.WithClientConnection(conn),
+		client.WithEvaluateTimeout(15*time.Second),
+		client.WithEndorseTimeout(30*time.Second),
+		client.WithSubmitTimeout(15*time.Second),
+		client.WithCommitStatusTimeout(60*time.Second),
+	)
 	if err != nil {
 		return err
 	}
@@ -249,45 +321,69 @@ func boundedContext(parent context.Context, limit time.Duration) (context.Contex
 	return context.WithTimeout(parent, limit)
 }
 
-func transferPilot(ctx context.Context, proposal *client.Proposal, a pilotAttempt, started, t0 time.Time, proposalErr error) pilotCommit {
+func executeProposal(ctx context.Context, proposal *client.Proposal, a pilotAttempt, started, t0 time.Time, proposalErr error) (pilotCommit, []byte) {
 	r := pilotCommit{AttemptID: a.AttemptID, TransactionID: a.TransactionID, Category: "not_submitted", Stage: "proposal", Observation: "initial"}
-	finish := func(err error) pilotCommit {
+	finish := func(err error, res []byte) (pilotCommit, []byte) {
 		now := time.Now()
 		r.ObservedAt, r.ObservedSeconds, r.ElapsedSeconds = now.UTC(), now.Sub(t0).Seconds(), now.Sub(started).Seconds()
 		if err != nil {
 			r.Error, r.ErrorCode = err.Error(), status.Code(err).String()
 		}
-		return r
+		return r, res
 	}
 	if proposalErr != nil {
-		return finish(proposalErr)
+		return finish(proposalErr, nil)
 	}
 	r.Stage = "endorsement"
 	endorseCtx, cancel := boundedContext(ctx, 30*time.Second)
 	transaction, err := proposal.EndorseWithContext(endorseCtx)
 	cancel()
-	if err != nil {
-		return finish(err)
+	if b, bErr := proposal.Bytes(); bErr == nil {
+		r.ProposalBytes = int64(len(b))
 	}
+	if err != nil {
+		return finish(err, nil)
+	}
+	if b, bErr := transaction.Bytes(); bErr == nil {
+		r.EndorsementBytes = int64(len(b))
+	}
+	txResult := transaction.Result()
 	r.Stage, r.Category = "submit", "unresolved"
 	submitCtx, cancel := boundedContext(ctx, 15*time.Second)
 	r.commit, err = transaction.SubmitWithContext(submitCtx)
 	cancel()
+	if b, bErr := transaction.Bytes(); bErr == nil {
+		r.TxBytes = int64(len(b))
+	}
 	if err != nil {
-		return finish(err)
+		return finish(err, txResult)
 	}
 	r.Stage = "commit_status"
 	commitCtx, cancel := boundedContext(ctx, 60*time.Second)
 	commitStatus, err := r.commit.StatusWithContext(commitCtx)
 	cancel()
 	if err != nil {
-		return finish(err)
+		return finish(err, txResult)
 	}
 	r.ValidationCode, r.BlockNumber, r.Category = commitStatus.Code.String(), commitStatus.BlockNumber, "invalid"
 	if commitStatus.Successful {
 		r.Category = "valid"
 	}
-	return finish(nil)
+	return finish(nil, txResult)
+}
+
+func transferPilot(ctx context.Context, proposal *client.Proposal, a pilotAttempt, started, t0 time.Time, proposalErr error) pilotCommit {
+	r, _ := executeProposal(ctx, proposal, a, started, t0, proposalErr)
+	return r
+}
+
+func summarizeIdentityCrypto(users []pilotUser, requestedMode string) (string, string) {
+	if len(users) == 0 {
+		mode, _ := resolveCryptoMode(requestedMode, false)
+		return mode, ""
+	}
+	mode, _ := resolveCryptoMode(requestedMode, users[0].IsPQ)
+	return mode, users[0].SchemeOrDefault()
 }
 
 func runFiveUsers(opts pilotOptions) error {
@@ -307,11 +403,18 @@ func runFiveUsers(opts pilotOptions) error {
 			user.Gateway.Close()
 		}
 	}()
+	cryptoMode, scheme := summarizeIdentityCrypto(users, opts.CryptoMode)
+	appMode, err := resolveAppMode(opts.App)
+	if err != nil {
+		return err
+	}
 	build, _ := debug.ReadBuildInfo()
+	scenario := fmt.Sprintf("%s %s (%s) pilot", cryptoMode, scheme, appMode)
 	manifest := map[string]any{
 		"config": opts, "created_at": time.Now().UTC(), "identities": users, "build": build,
 		"os": runtime.GOOS, "arch": runtime.GOARCH, "logical_cpus": runtime.NumCPU(),
-		"scenario":        "classical ECDSA/SHA-256 asset-transfer pilot; PQ fork unused",
+		"app": appMode, "crypto_mode": cryptoMode, "signature_scheme": scheme,
+		"scenario":        scenario,
 		"scheduled_slots": pilotSlots, "slot_seconds": pilotInterval.Seconds(), "measurement_seconds": pilotWindow.Seconds(), "drain_seconds": pilotDrain.Seconds(),
 		"max_in_flight": 1, "write_retries": 0, "network_shaping": false,
 		"topology":           map[string]int{"organizations": 2, "peers": 2, "raft_orderers": 1},
@@ -346,10 +449,12 @@ func runFiveUsers(opts pilotOptions) error {
 		}
 	}
 	fmt.Println("Setup verified: 25 assets; five distinct signing certificates. Starting 125-second schedule.")
+	blocks := newBlockMetricsTracker()
+	workflows := newWorkflowTracker(appMode, pilotSlots)
 	t0 := time.Now()
 	ctx, cancel := context.WithDeadline(context.Background(), t0.Add(pilotWindow+pilotDrain))
 	defer cancel()
-	if err := files.write("timing.json", map[string]any{"measurement_start": t0.UTC(), "measurement_end": t0.Add(pilotWindow).UTC(), "drain_deadline": t0.Add(pilotWindow + pilotDrain).UTC()}); err != nil {
+	if err := files.overwriteJSON("timing.json", map[string]any{"measurement_start": t0.UTC(), "measurement_end": t0.Add(pilotWindow).UTC(), "drain_deadline": t0.Add(pilotWindow + pilotDrain).UTC()}); err != nil {
 		return err
 	}
 	results := make(chan pilotCommit, 1)
@@ -359,6 +464,19 @@ func runFiveUsers(opts pilotOptions) error {
 		busy = false
 		final[activeSlot] = r
 		blocked = r.Category == "unresolved"
+		blocks.RecordCommit(r.BlockNumber, r.ObservedAt, r.ProposalBytes, r.EndorsementBytes, r.TxBytes)
+		if r.Category == "valid" || r.Category == "invalid" {
+			workflows.Record(workflowOutcome{
+				WorkflowID:     r.AttemptID,
+				Slot:           activeSlot,
+				App:            appMode,
+				FinishedAt:     r.ObservedAt,
+				ElapsedSeconds: r.ElapsedSeconds,
+				Steps:          1,
+				Successful:     r.Category == "valid",
+				Verified:       r.Category == "valid",
+			})
+		}
 		fmt.Printf("slot %d: %s %s\n", activeSlot, r.Category, r.TransactionID)
 		return files.write("commits.jsonl", r)
 	}
@@ -446,9 +564,22 @@ func runFiveUsers(opts pilotOptions) error {
 			r.Error, r.ErrorCode = err.Error(), status.Code(err).String()
 		}
 		final[slot] = r
+		blocks.RecordCommit(r.BlockNumber, r.ObservedAt, 0, 0, 0)
 		if err := files.write("commits.jsonl", r); err != nil {
 			return err
 		}
+	}
+	if err := files.overwriteJSON("timing.json", map[string]any{
+		"measurement_start": t0.UTC(),
+		"measurement_end":   t0.Add(pilotWindow).UTC(),
+		"drain_deadline":    t0.Add(pilotWindow + pilotDrain).UTC(),
+		"app":               appMode,
+		"crypto_mode":       cryptoMode,
+		"signature_scheme":  scheme,
+		"block_metrics":     blocks.Summary(),
+		"workflow_metrics":  workflows.Summary(pilotWindow.Seconds(), time.Since(t0).Seconds(), t0.Add(pilotWindow)),
+	}); err != nil {
+		return err
 	}
 	valid, matching := 0, 0
 	for slot := 0; slot < pilotSlots; slot++ {
