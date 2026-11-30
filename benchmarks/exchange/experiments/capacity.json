@@ -1,0 +1,20 @@
+{
+  "seed": 20261109,
+  "users": 100,
+  "profiles": ["HB-LL", "LB-LL", "HB-HL", "LB-HL"],
+  "start_tps": 5,
+  "max_tps": null,
+  "max_trial_assets": null,
+  "warmup_seconds": 30,
+  "measurement_seconds": 120,
+  "initial_in_flight": 128,
+  "max_in_flight": null,
+  "setup_concurrency": 32,
+  "confirmation_repeats": 3,
+  "refinement_steps": 3,
+  "minimum_delivery_fraction": 0.98,
+  "maximum_missed_fraction": 0.005,
+  "maximum_p95_seconds": null,
+  "maximum_latency_growth": 1.25,
+  "maximum_backlog_growth_seconds": 1
+}
