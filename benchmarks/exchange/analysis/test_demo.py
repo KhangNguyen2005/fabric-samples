@@ -31,7 +31,7 @@ class DemoTests(unittest.TestCase):
             cases(self.config, "fixture")
 
     def test_recipe_roles_and_repeatability(self):
-        for app, parties in (("asset-transfer", 5), ("auction", 6), ("payment", 10), ("fair-exchange", 10)):
+        for app, parties in (("asset-transfer", 5), ("auction", 6), ("payment", 10), ("payment-channel", 10), ("fair-exchange", 10)):
             rows = list(generate(app, parties, 20, 7, "fixture"))
             self.assertEqual(rows, list(generate(app, parties, 20, 7, "fixture")))
             self.assertEqual(len({row["id"] for row in rows}), 20)
@@ -42,6 +42,19 @@ class DemoTests(unittest.TestCase):
                     self.assertEqual(max(row["bids"], key=lambda b: b["price"])["user"], row["expected"]["winner"])
             else:
                 self.assertTrue(all(r["sender"] != r["receiver"] for r in rows))
+            if app == "payment":
+                self.assertTrue(all(r["contract_status"] == "implemented-payment-exchange" and r["calls"][0]["function"] == "Pay" for r in rows))
+            elif app == "payment-channel":
+                self.assertTrue(all([c["function"] for c in r["calls"]] == ["OpenChannel", "ClaimChannel", "CooperativeClose"] for r in rows))
+            elif app == "fair-exchange":
+                protocols = {r["protocol"] for r in rows}
+                self.assertEqual(protocols, {"offer-accept", "offer-cancel", "htlc-claim", "htlc-refund"})
+                self.assertEqual(rows[0]["calls"][0]["function"], "OpenOffer")
+                self.assertEqual(rows[0]["calls"][1]["function"], "AcceptOffer")
+                self.assertEqual(rows[1]["calls"][1]["function"], "CancelOffer")
+                self.assertEqual(rows[2]["calls"][0]["function"], "LockSwap")
+                self.assertEqual(rows[2]["calls"][1]["function"], "ClaimSwap")
+                self.assertEqual(rows[3]["calls"][1]["function"], "RefundSwap")
 
     def test_shaping_is_namespaced_filtered_and_symmetric(self):
         cmds = commands("client", "peer", "eth0", "image", {"delay_ms": 50, "mbit": 10})
