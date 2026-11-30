@@ -130,10 +130,11 @@
     $continuation
     <p class="note">Results are grouped in the same order as the network-settings table. Times below are in <strong>seconds</strong>. Click a network code to inspect that case's saved summary.</p>
     <div class="scroll"><table class="results">
-      <thead><tr><th scope="col">Network case</th><th scope="col">Users</th><th scope="col">Status</th><th scope="col">Valid /<br>planned</th><th scope="col">Missed<br>slots</th><th scope="col">p50<br>seconds</th><th scope="col">p95<br>seconds</th><th scope="col">Valid TPS<br>inside $seconds s</th><th scope="col">Valid after<br>$seconds s</th></tr></thead>
+      <thead><tr><th scope="col">Network case</th><th scope="col">Users</th><th scope="col">Status</th><th scope="col">Valid /<br>planned</th><th scope="col">Missed<br>slots</th><th scope="col">p50<br>seconds</th><th scope="col">p95<br>seconds</th><th scope="col">Valid TPS<br>inside $seconds s</th><th scope="col">Valid after<br>$seconds s</th><th scope="col">BW @ $rate TPS<br>Mbit/s</th><th scope="col">Avg block<br>latency s</th><th scope="col">Avg block<br>bytes</th></tr></thead>
       <tbody>$results</tbody>
     </table></div>
   </section>
+  $microbench_section
   <footer>
     <p><a href="report.csv">Download full CSV</a> · <a href="report.json">Result JSON</a> · <a href="live-plan.json">Saved case plan</a> · <a href="source-sha256.json">Source hashes</a> · <a href="cleanup.json">Network-limit cleanup status</a></p>
     <p>Evidence batch: $batch_id. Full raw observations remain in the local results directory. Changing this explanation does not rerun the benchmark.</p>

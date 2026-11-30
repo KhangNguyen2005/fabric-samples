@@ -12,6 +12,10 @@ were removed afterward. This is a fixed-load report, not maximum capacity.
 For configurable 5/20/100-user bandwidth and latency experiments, see
 [user comparison commands and metrics](USER_COMPARISON.md).
 
+For maximum sustainable TPS across the four network profiles, see
+[capacity search](CAPACITY.md). It ramps load, adjusts concurrency, refines the
+boundary, and confirms the best candidate with three fresh repetitions.
+
 Milestone A is committed locally as `76bdef93`. Milestone B adds five independent
 signing identities and a scheduled 25-transfer run. Both use the prepared stock
 Fabric 2.5.16 network.
@@ -152,3 +156,31 @@ go run ./cmd/pilot -endpoint host.docker.internal:7051
 Use `go run ./cmd/pilot -h` for explicit certificate/key paths, endpoint,
 channel, chaincode, output, and run-ID options. From Ubuntu directly, the endpoint
 is `localhost:7051`; run from this same benchmark directory for default paths.
+
+## Integrated PQ & PaymentExchange Benchmark Suite
+
+The integrated suite extends the classical pilot to compare 4 Fabric crypto
+architectures (`baseline-classical`, `pq-unaggregated`, `pq-aggregated`,
+`pq-aggregated-peer-registry`) × 4 applications (`asset-transfer`, `auction`,
+`payment`, `fair-exchange`) × 4 network profiles (`HB-LL`, `LB-LL`, `HB-HL`,
+`LB-HL`) × 3 user scales (`5`, `20`, `100` users):
+
+- **Configuration & Planner/Runner**: `experiments/full-suite.json` and
+  `analysis/full_suite.py` (`--plan`, `--write <dir>`, `--report <batch_dir>`,
+  `--run --image <nettools-image>`). Unified reports (`unified-report.csv`,
+  `unified-report.json`, `unified-report.md`, `report.html`) include bandwidth
+  at fixed throughput (`client_gateway_total_mbps`, `kbps_per_valid_tps`),
+  average block creation latency and block/tx byte sizes (`block_metrics`), and
+  Go BCCSP microbenchmarks + 4-architecture block-space models (`microbench/out/`).
+- **Executable Recipes**: `analysis/generate_workload.py` emits deterministic
+  recipes for `asset-transfer`, `auction`, `payment` (`Pay`), `payment-channel`
+  (`OpenChannel` -> `ClaimChannel` -> `CooperativeClose` with PayWord hash
+  chains), and `fair-exchange` (`OpenOffer`->`AcceptOffer`,
+  `OpenOffer`->`CancelOffer`, and HTLC `LockSwap`->`ClaimSwap`/`RefundSwap`).
+- **Caliper Module**: `workloads/payment-exchange.js` implements Caliper 0.7.1
+  `payment`, `payment-channel`, and `fair-exchange` modes with end-to-end
+  latency tracking and final balance, receipt/channel/offer/swap, ownership, and
+  `TotalSupply` verification (`node --test workloads/workload.test.js`).
+- **PQ User Provisioning**: `scripts/extend-users.sh` accepts an optional
+  `PublicKeyAlgorithm` (`--algorithm mldsa44`, etc.) and `--output <dir>` /
+  `--dry-run` for provisioning PQ identities with the rebuilt `cryptogen`.
