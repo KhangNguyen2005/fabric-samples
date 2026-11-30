@@ -6,8 +6,11 @@ import (
 	"io"
 	"math"
 	"net"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/stats"
 )
@@ -86,5 +89,43 @@ func TestScaleAssetRotationAndValidation(t *testing.T) {
 		if bad.validate() == nil {
 			t.Fatal("invalid TPS accepted")
 		}
+	}
+}
+
+func TestCapacityEvidenceFlushAndUncappedLoad(t *testing.T) {
+	dir := t.TempDir()
+	files, err := openPilotFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer files.close()
+	files.buffer()
+	if err := files.write("attempts.jsonl", map[string]int{"slot": 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := files.flush(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "attempts.jsonl"))
+	if err != nil || string(data) != "{\"slot\":1}\n" {
+		t.Fatalf("buffered evidence not persisted: %q, %v", data, err)
+	}
+	opts := scaleOptions{pilotOptions: pilotOptions{UserCount: 100}, TransfersPerUser: 3840,
+		TPS: 2560, MaxInFlight: 2048, SetupConcurrency: 32, BufferedEvidence: true}
+	if err := opts.validate(); err != nil {
+		t.Fatal(err)
+	}
+	opts.TransfersPerUser, opts.TPS = 30000, 20000
+	opts.MaxInFlight = 16384
+	if err := opts.validate(); err != nil {
+		t.Fatalf("artificial TPS or asset ceiling remains: %v", err)
+	}
+	opts.TransfersPerUser = int(^uint(0) >> 1)
+	if opts.validate() == nil {
+		t.Fatal("integer overflow accepted")
+	}
+	opts.TransfersPerUser, opts.TPS = 1, float64(time.Second)+1
+	if opts.validate() == nil {
+		t.Fatal("unrepresentable scheduler interval accepted")
 	}
 }
