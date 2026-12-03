@@ -49,12 +49,12 @@ w3="payword-seed-$asset"
 w2=$(printf '%s' "$w3" | sha256sum | awk '{print $1}')
 w1=$(printf '%s' "$w2" | sha256sum | awk '{print $1}')
 w0=$(printf '%s' "$w1" | sha256sum | awk '{print $1}')
-channel=$(invoke OpenChannel "$seller" 5 3600 "$w0")
-invoke TopUpChannel "$channel" 1 >/dev/null
-query Channel "$channel" | jq -e '.status == "open" and .deposit == "6"' >/dev/null
+pay_channel=$(invoke OpenChannel "$seller" 5 3600 "$w0")
+invoke TopUpChannel "$pay_channel" 1 >/dev/null
+query Channel "$pay_channel" | jq -e '.status == "open" and .deposit == "6"' >/dev/null
 setGlobals 2
-invoke ClaimChannel "$channel" 2 "$w2" >/dev/null
-invoke CooperativeClose "$channel" 3 2 "$w3" >/dev/null
+invoke ClaimChannel "$pay_channel" 2 "$w2" >/dev/null
+invoke CooperativeClose "$pay_channel" 3 2 "$w3" >/dev/null
 
 # HTLC atomic swap flow
 preimage="htlc-secret-$asset"
@@ -69,10 +69,10 @@ for org in 1 2; do
     setGlobals "$org"
     query Offer "$offer" | jq -e '.status == "settled"' >/dev/null
     query Asset "$asset" | jq -e --arg buyer "$buyer" '.owner == $buyer and .lock == ""' >/dev/null
-    query Channel "$channel" | jq -e '.status == "closed" and .claimed == "3"' >/dev/null
+    query Channel "$pay_channel" | jq -e '.status == "closed" and .claimed == "3"' >/dev/null
     query Swap "$swap" | jq -e --arg pre "$preimage" '.status == "claimed" and .preimage == $pre' >/dev/null
     [[ $(query Balance "$buyer") == "$((beforeBuyer - 9))" ]]
     [[ $(query Balance "$seller") == "$((beforeSeller + 9))" ]]
     [[ $(query TotalSupply) == "$supply" ]]
 done
-echo "Both peers verified payment $reference, cancelled offer $aborted, settled offer $offer, channel $channel and swap $swap."
+echo "Both peers verified payment $reference, cancelled offer $aborted, settled offer $offer, channel $pay_channel and swap $swap."
