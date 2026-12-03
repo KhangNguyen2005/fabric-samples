@@ -70,16 +70,17 @@ func main() {
 	channel := flag.String("channel", "mychannel", "channel")
 	chaincode := flag.String("chaincode", "", "chaincode (default: basic for asset-transfer, paymentexchange for payment/channel/fair-exchange, auction for auction)")
 	output := flag.String("output", "", "new evidence file (smoke) or directory (scale); defaults under results/<run-id>")
-	mode := flag.String("mode", "smoke", "smoke, pilot (Milestone B), or scale (user comparison)")
+	mode := flag.String("mode", "smoke", "smoke, pilot (Milestone B), scale (user comparison), or two-party (sequential 2-party timing)")
 	users := flag.String("users", org+"/users", "directory containing the User1 through UserN MSP directories")
 	userCount := flag.Int("user-count", 5, "distinct signing identities in scale mode")
 	perUser := flag.Int("transfers-per-user", 5, "independent assets/transfers per identity in scale mode")
+	rounds := flag.Int("rounds", 3, "sequential workflow repetitions per app in two-party mode")
 	tps := flag.Float64("tps", 5, "aggregate scheduled transfers/second in scale mode")
 	inFlight := flag.Int("max-in-flight", 64, "maximum concurrent transfers in scale mode")
 	buffered := flag.Bool("buffered-evidence", false, "buffer evidence during scale runs; flush and sync before success")
 	setupConcurrency := flag.Int("setup-concurrency", 0, "setup workers in scale mode; 0 inherits max-in-flight")
 	networkProfile := flag.String("network-profile", "unshaped", "declared externally applied profile; runtime evidence must verify shaping")
-	app := flag.String("app", appAssetTransfer, "application workload: asset-transfer, payment, channel, fair-exchange, auction")
+	app := flag.String("app", appAssetTransfer, "application workload: asset-transfer, payment, channel, fair-exchange, auction (or 'all' in two-party mode)")
 	cryptoMode := flag.String("crypto-mode", "", "architecture/crypto mode: baseline-classical, pq-unaggregated, pq-aggregated, pq-aggregated-peer-registry")
 	signatureScheme := flag.String("signature-scheme", "", "expected/declared signature scheme (auto-detected if omitted), e.g. ecdsa-p256, mldsa44, mldsa65, mldsa87, slh-dsa-*, falcon512")
 	blockEvents := flag.Bool("block-events", true, "enable Network.BlockEvents observer during scale runs for block size/latency metrics")
@@ -92,10 +93,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "run-id must be a nonempty filename component")
 		os.Exit(1)
 	}
-	resolvedApp, err := resolveAppMode(*app)
-	if err != nil {
-		fatal(err)
-	}
 	if err := validateCryptoMode(*cryptoMode); err != nil {
 		fatal(err)
 	}
@@ -103,6 +100,40 @@ func main() {
 		fatal(err)
 	}
 	resolvedFlow, err := validateFairExchangeFlow(*fairExchangeFlow)
+	if err != nil {
+		fatal(err)
+	}
+
+	if *mode == "two-party" {
+		opts := twoPartyOptions{
+			pilotOptions: pilotOptions{
+				RunID:           *runID,
+				Endpoint:        *endpoint,
+				Peer:            *peer,
+				TLS:             *tls,
+				Users:           *users,
+				Channel:         *channel,
+				Chaincode:       *chaincode,
+				UserCount:       2,
+				App:             *app,
+				CryptoMode:      *cryptoMode,
+				SignatureScheme: *signatureScheme,
+				AdminCert:       *adminCert,
+				AdminKey:        *adminKey,
+				BlockEvents:     *blockEvents,
+			},
+			Rounds:           *rounds,
+			OutputDir:        *output,
+			NetworkProfile:   *networkProfile,
+			FairExchangeFlow: resolvedFlow,
+		}
+		if err := runTwoParty(opts); err != nil {
+			fatal(err)
+		}
+		return
+	}
+
+	resolvedApp, err := resolveAppMode(*app)
 	if err != nil {
 		fatal(err)
 	}
@@ -175,6 +206,15 @@ func main() {
 			baseOpts.UserCount = 3
 		}
 		report, runErr := runWorkflowSmoke(baseOpts, resolvedFlow)
+		if report == nil {
+			report = map[string]any{
+				"run_id":           *runID,
+				"app":              resolvedApp,
+				"gateway_endpoint": *endpoint,
+				"channel":          *channel,
+				"chaincode":        resolvedChaincode,
+			}
+		}
 		report["finished_at_utc"] = time.Now().UTC().Format(time.RFC3339Nano)
 		if runErr != nil {
 			report["error"] = runErr.Error()

@@ -377,3 +377,44 @@ func TestWorkflowTrackerAndPayWordChain(t *testing.T) {
 		t.Fatalf("attempts.jsonl missing expected record: %q, %v", raw, err)
 	}
 }
+
+func TestTwoPartyValidationAndSummary(t *testing.T) {
+	opts := twoPartyOptions{pilotOptions: pilotOptions{App: "all"}, Rounds: 3}
+	if err := opts.validate(); err != nil {
+		t.Fatalf("valid twoPartyOptions rejected: %v", err)
+	}
+	wfs, err := resolveTwoPartyWorkflows("all", "htlc")
+	if err != nil || len(wfs) != 5 {
+		t.Fatalf("expected 5 workflows for 'all', got %v, %v", wfs, err)
+	}
+	opts.Rounds = 0
+	if opts.validate() == nil {
+		t.Fatal("rounds=0 must be rejected")
+	}
+
+	steps := []twoPartyStepRecord{
+		{Phase: "setup", Function: "ConnectGateways", Kind: "setup", TotalSeconds: 0.1},
+		{Phase: "setup", Chaincode: "paymentexchange", Function: "Register", Kind: "setup", TotalSeconds: 2.0, Successful: true, TxBytes: 4000},
+		{Phase: "workload", Workflow: "channel", Round: 1, Chaincode: "paymentexchange", Function: "OpenChannel", Kind: "tx", EndorseSeconds: 0.05, SubmitSeconds: 0.02, CommitSeconds: 1.95, TotalSeconds: 2.02, TxBytes: 5100, Successful: true},
+		{Phase: "workload", Workflow: "channel", Round: 1, Chaincode: "paymentexchange", Function: "Channel", Kind: "query", TotalSeconds: 0.01, Successful: true},
+	}
+	wfsRec := []twoPartyWorkflowRecord{
+		{Workflow: "channel", Round: 1, TotalSeconds: 6.1, TxCount: 3, ValidTxCount: 3, Verified: true},
+	}
+	funcStats, wfStats := summarizeTwoParty(steps, wfsRec)
+	if len(funcStats) != 3 || len(wfStats) != 1 {
+		t.Fatalf("unexpected summary counts: funcs=%d wfs=%d", len(funcStats), len(wfStats))
+	}
+	if wfStats[0].ValidCount != 1 || wfStats[0].Total.Mean != 6.1 {
+		t.Fatalf("unexpected workflow aggregate: %+v", wfStats[0])
+	}
+	if got := twoPartyMinBalance([]string{"asset-transfer", "payment", "channel", "fair-exchange-htlc", "fair-exchange-dvp"}, 2); got != 50 {
+		t.Fatalf("unexpected all-workflow min balance: %d", got)
+	}
+	if from, to, amt, ok := twoPartyRebalancePlan(8, 386, 50); !ok || from != 1 || to != 0 || amt != 189 {
+		t.Fatalf("unexpected rebalance plan: from=%d to=%d amt=%d ok=%v", from, to, amt, ok)
+	}
+	if _, _, _, ok := twoPartyRebalancePlan(197, 197, 50); ok {
+		t.Fatal("balanced wallets should not trigger rebalance")
+	}
+}

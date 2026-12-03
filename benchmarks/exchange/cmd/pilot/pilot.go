@@ -96,6 +96,9 @@ type pilotCommit struct {
 	ObservedAt       time.Time `json:"observed_at"`
 	ObservedSeconds  float64   `json:"observed_seconds"`
 	ElapsedSeconds   float64   `json:"elapsed_seconds"`
+	EndorseSeconds   float64   `json:"endorse_seconds,omitempty"`
+	SubmitSeconds    float64   `json:"submit_seconds,omitempty"`
+	CommitSeconds    float64   `json:"commit_seconds,omitempty"`
 	ProposalBytes    int64     `json:"proposal_bytes,omitempty"`
 	EndorsementBytes int64     `json:"endorsement_bytes,omitempty"`
 	TxBytes          int64     `json:"tx_bytes,omitempty"`
@@ -335,9 +338,11 @@ func executeProposal(ctx context.Context, proposal *client.Proposal, a pilotAtte
 		return finish(proposalErr, nil)
 	}
 	r.Stage = "endorsement"
+	endorseStart := time.Now()
 	endorseCtx, cancel := boundedContext(ctx, 30*time.Second)
 	transaction, err := proposal.EndorseWithContext(endorseCtx)
 	cancel()
+	r.EndorseSeconds = time.Since(endorseStart).Seconds()
 	if b, bErr := proposal.Bytes(); bErr == nil {
 		r.ProposalBytes = int64(len(b))
 	}
@@ -349,9 +354,11 @@ func executeProposal(ctx context.Context, proposal *client.Proposal, a pilotAtte
 	}
 	txResult := transaction.Result()
 	r.Stage, r.Category = "submit", "unresolved"
+	submitStart := time.Now()
 	submitCtx, cancel := boundedContext(ctx, 15*time.Second)
 	r.commit, err = transaction.SubmitWithContext(submitCtx)
 	cancel()
+	r.SubmitSeconds = time.Since(submitStart).Seconds()
 	if b, bErr := transaction.Bytes(); bErr == nil {
 		r.TxBytes = int64(len(b))
 	}
@@ -359,9 +366,11 @@ func executeProposal(ctx context.Context, proposal *client.Proposal, a pilotAtte
 		return finish(err, txResult)
 	}
 	r.Stage = "commit_status"
+	commitStart := time.Now()
 	commitCtx, cancel := boundedContext(ctx, 60*time.Second)
 	commitStatus, err := r.commit.StatusWithContext(commitCtx)
 	cancel()
+	r.CommitSeconds = time.Since(commitStart).Seconds()
 	if err != nil {
 		return finish(err, txResult)
 	}

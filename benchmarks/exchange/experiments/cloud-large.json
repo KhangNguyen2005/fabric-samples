@@ -1,0 +1,83 @@
+{
+  "suite_name": "cloud-large-pq-exchange-suite",
+  "seed": 20261130,
+  "architectures": [
+    {
+      "id": "baseline-classical",
+      "label": "Baseline Classical Fabric",
+      "default_signature_scheme": "ecdsa-p256",
+      "cryptogen_algorithm": "ecdsa",
+      "aggregation": false,
+      "peer_registry": false
+    },
+    {
+      "id": "pq-unaggregated",
+      "label": "Unaggregated PQ Fabric",
+      "default_signature_scheme": "mldsa44",
+      "cryptogen_algorithm": "mldsa44",
+      "aggregation": false,
+      "peer_registry": false
+    },
+    {
+      "id": "pq-aggregated",
+      "label": "Aggregated PQ Fabric (Labrador/SNARK)",
+      "default_signature_scheme": "mldsa44",
+      "cryptogen_algorithm": "mldsa44",
+      "aggregation": true,
+      "peer_registry": false
+    },
+    {
+      "id": "pq-aggregated-peer-registry",
+      "label": "Aggregated PQ Fabric + Distributed Peer Registry",
+      "default_signature_scheme": "mldsa44",
+      "cryptogen_algorithm": "mldsa44",
+      "aggregation": true,
+      "peer_registry": true
+    }
+  ],
+  "applications": [
+    {
+      "id": "asset-transfer",
+      "chaincode": "basic",
+      "caliper_module": "workloads/asset-transfer.js",
+      "pilot_app": "asset-transfer"
+    },
+    {
+      "id": "auction",
+      "chaincode": "auction",
+      "caliper_module": "workloads/auction-lifecycle.js",
+      "pilot_app": "auction"
+    },
+    {
+      "id": "payment",
+      "chaincode": "paymentexchange",
+      "caliper_module": "workloads/payment-exchange.js",
+      "pilot_app": "payment"
+    },
+    {
+      "id": "fair-exchange",
+      "chaincode": "paymentexchange",
+      "caliper_module": "workloads/payment-exchange.js",
+      "pilot_app": "fair-exchange"
+    }
+  ],
+  "profiles": {
+    "HB-LL": {"mbit": 1000, "delay_ms": 1},
+    "LB-LL": {"mbit": 10, "delay_ms": 1},
+    "HB-HL": {"mbit": 1000, "delay_ms": 50},
+    "LB-HL": {"mbit": 10, "delay_ms": 50}
+  },
+  "users": [5, 20, 100],
+  "repeats": 3,
+  "fixed_throughput_tps": 10,
+  "per_user_tps": 0.2,
+  "load_models": ["fixed-total"],
+  "transactions_per_case": 200,
+  "warmup_transactions": 25,
+  "max_in_flight": 128,
+  "channel": "mychannel",
+  "msp_id": "Org1MSP",
+  "endpoint": "peer0.org1.example.com:7051",
+  "endorsers_per_tx": 2,
+  "transactions_per_block": 10
+}

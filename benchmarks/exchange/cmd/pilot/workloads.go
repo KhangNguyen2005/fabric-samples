@@ -562,6 +562,36 @@ func runWorkflowScale(o scaleOptions, files *pilotFiles, meter *trafficMeter, bl
 	return nil
 }
 
+func queryBigIntBalance(contract *client.Contract, accountID string) (int64, error) {
+	raw, err := contract.EvaluateTransaction("Balance", accountID)
+	if err != nil {
+		return 0, err
+	}
+	var balStr string
+	if json.Unmarshal(raw, &balStr) != nil {
+		balStr = strings.Trim(strings.TrimSpace(string(raw)), "\"")
+	}
+	var val int64
+	if _, err := fmt.Sscanf(balStr, "%d", &val); err != nil {
+		return 0, fmt.Errorf("parse balance %q: %w", balStr, err)
+	}
+	return val, nil
+}
+
+func safePaymentRef(raw string) string {
+	valid := len(raw) > 0 && len(raw) <= 64
+	for i := 0; i < len(raw) && valid; i++ {
+		c := raw[i]
+		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-') {
+			valid = false
+		}
+	}
+	if valid {
+		return raw
+	}
+	return sha256HexString(raw)[:32]
+}
+
 func setupExchangeApp(o scaleOptions, users []pilotUser, admin *pilotUser, files *pilotFiles) error {
 	for i := range users {
 		res, err := users[i].Contract.SubmitTransaction("Register")
@@ -578,21 +608,40 @@ func setupExchangeApp(o scaleOptions, users []pilotUser, admin *pilotUser, files
 		}
 	}
 	if admin != nil {
-		if _, err := admin.Contract.SubmitTransaction("Register"); err != nil {
+		admRes, err := admin.Contract.SubmitTransaction("Register")
+		if err != nil {
 			return fmt.Errorf("register admin: %w", err)
+		}
+		admin.AccountID = string(admRes)
+		if admin.AccountID == "" {
+			if acct, qErr := admin.Contract.EvaluateTransaction("AccountID"); qErr == nil {
+				admin.AccountID = string(acct)
+			}
 		}
 		if _, err := admin.Contract.EvaluateTransaction("TotalSupply"); err != nil {
 			if _, initErr := admin.Contract.SubmitTransaction("InitializeSupply", "1000000000"); initErr != nil {
 				return fmt.Errorf("initialize supply: %w", initErr)
 			}
 		}
-		for i := range users {
-			ref := fmt.Sprintf("%s-fund-%d", o.RunID, i)
-			if len(ref) > 64 {
-				ref = sha256HexString(ref)[:32]
+		adminBal, balErr := queryBigIntBalance(admin.Contract, admin.AccountID)
+		if balErr == nil && adminBal > 0 {
+			perUserBudget := adminBal / int64(len(users)+1)
+			desired := int64(100000)
+			if perUserBudget < desired {
+				desired = perUserBudget
 			}
-			if _, err := admin.Contract.SubmitTransaction("Pay", users[i].AccountID, "100000", ref); err != nil {
-				return fmt.Errorf("fund %s: %w", users[i].Name, err)
+			if desired > 0 {
+				for i := range users {
+					curBal, _ := queryBigIntBalance(users[i].Contract, users[i].AccountID)
+					if curBal >= desired {
+						continue
+					}
+					topUp := desired - curBal
+					ref := safePaymentRef(fmt.Sprintf("%s-fund-%d", o.RunID, i))
+					if _, err := admin.Contract.SubmitTransaction("Pay", users[i].AccountID, fmt.Sprintf("%d", topUp), ref); err != nil {
+						return fmt.Errorf("fund %s: %w", users[i].Name, err)
+					}
+				}
 			}
 		}
 	}
@@ -640,15 +689,20 @@ func runWorkflowStep(ctx context.Context, files *pilotFiles, commits *[]pilotCom
 	return res, nil
 }
 
+func selectWorkflowPair(users []pilotUser, slot int) (pilotUser, pilotUser) {
+	if len(users) >= 4 {
+		pairs := len(users) / 2
+		pair := slot % pairs
+		return users[2*pair], users[2*pair+1]
+	}
+	return users[slot%len(users)], users[(slot+1)%len(users)]
+}
+
 func executeAppWorkflow(ctx context.Context, o scaleOptions, slot int, wfID string, users []pilotUser, t0, scheduled time.Time, files *pilotFiles) ([]pilotCommit, func() (bool, error), error) {
 	switch o.App {
 	case appPayment:
-		sender := users[slot%len(users)]
-		receiver := users[(slot+1)%len(users)]
-		ref := fmt.Sprintf("%s-p-%06d", o.RunID, slot)
-		if len(ref) > 64 {
-			ref = sha256HexString(ref)[:32]
-		}
+		sender, receiver := selectWorkflowPair(users, slot)
+		ref := safePaymentRef(fmt.Sprintf("%s-p-%06d", o.RunID, slot))
 		var commits []pilotCommit
 		_, err := runWorkflowStep(ctx, files, &commits, o.RunID, wfID, slot, 0, sender, "Pay", ref, t0, scheduled, []string{receiver.AccountID, "1", ref})
 		verify := func() (bool, error) {
@@ -668,8 +722,7 @@ func executeAppWorkflow(ctx context.Context, o scaleOptions, slot int, wfID stri
 		return commits, verify, err
 
 	case appChannel:
-		payer := users[slot%len(users)]
-		payee := users[(slot+1)%len(users)]
+		payer, payee := selectWorkflowPair(users, slot)
 		chain := payWordChain(wfID, 10)
 		var commits []pilotCommit
 		// OpenChannel(payee, deposit, timeoutSeconds, hashAnchor) -> channelID
@@ -704,8 +757,7 @@ func executeAppWorkflow(ctx context.Context, o scaleOptions, slot int, wfID stri
 		return commits, verify, nil
 
 	case appFairExchange:
-		seller := users[slot%len(users)]
-		buyer := users[(slot+1)%len(users)]
+		seller, buyer := selectWorkflowPair(users, slot)
 		var commits []pilotCommit
 		if o.FairExchangeFlow == "dvp" {
 			assetRes, err := runWorkflowStep(ctx, files, &commits, o.RunID, wfID, slot, 0, seller, "CreateAsset", wfID, t0, scheduled, []string{"exchange-" + wfID})

@@ -356,22 +356,34 @@ def execute(plan_data, image, client_container="fabric-benchmark-client", microb
     batch = BENCHMARK / "results" / plan_data["batch_id"]
     batch.mkdir(parents=True, exist_ok=False)
     (batch / "plan.json").write_text(json.dumps(plan_data, indent=2) + "\n", encoding="utf-8")
-    cfg = plan_data["config"]
+    net_profile = str(BENCHMARK / "analysis/network_profile.py")
+    active_profile = None
     try:
+        subprocess.run([
+            sys.executable, net_profile, "clear", "--image", image,
+            "--client", client_container, "--interface", "auto", "--apply",
+        ], cwd=WORKSPACE, check=True)
         for item in plan_data["runs"]:
             run_dir = batch / item["run_id"]
             run_dir.mkdir()
-            subprocess.run([
-                sys.executable, str(BENCHMARK / "analysis/network_profile.py"),
-                item["profile"], "--image", image, "--client", client_container, "--apply",
-            ], cwd=WORKSPACE, check=True)
+            if active_profile != item["profile"]:
+                if active_profile is not None:
+                    subprocess.run([
+                        sys.executable, net_profile, "clear", "--image", image,
+                        "--client", client_container, "--interface", "auto", "--apply",
+                    ], cwd=WORKSPACE, check=True)
+                subprocess.run([
+                    sys.executable, net_profile, item["profile"], "--image", image,
+                    "--client", client_container, "--interface", "auto", "--apply",
+                ], cwd=WORKSPACE, check=True)
+                active_profile = item["profile"]
             res = subprocess.run(item["driver_command"], cwd=WORKSPACE, check=False)
             (run_dir / "driver-exit.json").write_text(json.dumps({"exit_code": res.returncode}) + "\n", encoding="utf-8")
             unified_report(batch, microbench_path, crypto_comparison_path)
     finally:
         subprocess.run([
-            sys.executable, str(BENCHMARK / "analysis/network_profile.py"),
-            "clear", "--image", image, "--client", client_container, "--apply",
+            sys.executable, net_profile,
+            "clear", "--image", image, "--client", client_container, "--interface", "auto", "--apply",
         ], cwd=WORKSPACE, check=False)
     return unified_report(batch, microbench_path, crypto_comparison_path)
 
